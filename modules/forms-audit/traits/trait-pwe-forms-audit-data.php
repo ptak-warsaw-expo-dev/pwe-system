@@ -652,7 +652,8 @@ trait PWE_System_Forms_Audit_Data_Trait {
         $systems = ['pwe_qr', 'qr-code'];
 
         foreach ($systems as $system) {
-            $system_feeds = GFAPI::get_feeds(null, $form_id, $system);
+            // Include both active and inactive feeds in the audit list.
+            $system_feeds = GFAPI::get_feeds(null, $form_id, $system, null);
 
             if (is_wp_error($system_feeds) || !is_array($system_feeds) || empty($system_feeds)) {
                 continue;
