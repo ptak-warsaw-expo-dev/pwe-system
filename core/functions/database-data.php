@@ -412,6 +412,7 @@ trait PWE_System_Functions_Database_Data {
      * No argument selects fairs within the current fair's +/-17-day window.
      */
     public static function get_database_translations_data($fair_domain = null): array {
+        self::$database_cache_force_refresh = true;
         // Resolve the current domain, including cron and CLI requests.
         $current_domain = $_SERVER['HTTP_HOST'] ?? '';
 
@@ -588,7 +589,11 @@ trait PWE_System_Functions_Database_Data {
                 f.fair_name_en,
                 f.fair_desc_en,
                 f.fair_short_desc_en,
-                f.fair_full_desc_en
+                f.fair_full_desc_en,
+                f.fair_meta_title_pl,
+                f.fair_meta_title_en,
+                f.fair_meta_description_pl,
+                f.fair_meta_description_en
             FROM fairs f
         " . $where;
 
@@ -624,6 +629,10 @@ trait PWE_System_Functions_Database_Data {
                 'fair_desc_en'       => $row->fair_desc_en,
                 'fair_short_desc_en' => $row->fair_short_desc_en,
                 'fair_full_desc_en'  => $row->fair_full_desc_en,
+                'fair_meta_title_pl' => $row->fair_meta_title_pl ?? '',
+                'fair_meta_title_en' => $row->fair_meta_title_en ?? '',
+                'fair_meta_description_pl' => $row->fair_meta_description_pl ?? '',
+                'fair_meta_description_en' => $row->fair_meta_description_en ?? '',
             ];
         }
 
@@ -725,6 +734,8 @@ trait PWE_System_Functions_Database_Data {
             'about_desc',
             'konf_title',
             'konf_desc',
+            'fair_meta_title',
+            'fair_meta_description',
         ];
 
         foreach ($translations_rows as $row) {

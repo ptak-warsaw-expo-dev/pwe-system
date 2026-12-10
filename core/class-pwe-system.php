@@ -23,6 +23,7 @@ final class PWE_System {
         require_once PWE_SYSTEM_PATH . 'modules/resend/resend-module.php';
         require_once PWE_SYSTEM_PATH . 'modules/tests/tests-module.php';
         require_once PWE_SYSTEM_PATH . 'modules/images-generator/images-generator.php';
+        require_once PWE_SYSTEM_PATH . 'modules/ai-discovery/class-pwe-system-ai-discovery.php';
 
         self::sync_capabilities();
         add_action('init', [self::class, 'sync_capabilities'], 99);
@@ -34,7 +35,8 @@ final class PWE_System {
         PWE_System_Admin::init();
         PWE_System_Doc_Manager::init();
         PWE_System_Domain_QR::init();
-        
+        PWE_System_AI_Discovery::init();
+
         // Audyt formularzy należy wyłącznie do PWE System. PWE QR Gravity Forms
         // pozostaje źródłem generatora QR używanego przez część kontroli audytu.
         $forms_audit_module = PWE_SYSTEM_PATH . 'modules/forms-audit/pwe-forms-audit-module.php';

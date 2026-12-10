@@ -23,6 +23,28 @@ final class PWE_System_Hooks {
         self::normalize_http_host();
 
         add_action('gform_post_form_restored', [self::class, 'log_form_restored'], 10, 1);
+        add_action('wp_enqueue_scripts', [self::class, 'enqueue_external_links']);
+        require_once __DIR__ . '/class-pwe-system-seo-migration.php';
+        PWE_System_SEO_Migration::init();
+        }
+
+    /**
+     * Load global external links script.
+     */
+    public static function enqueue_external_links(): void {
+        $file = PWE_SYSTEM_PATH . 'assets/js/external-links.js';
+
+        if (!is_file($file)) {
+            return;
+        }
+
+        wp_enqueue_script(
+            'pwe-external-links',
+            PWE_SYSTEM_URL . 'assets/js/external-links.js',
+            [],
+            (string) filemtime($file),
+            true
+        );
     }
 
     /**
