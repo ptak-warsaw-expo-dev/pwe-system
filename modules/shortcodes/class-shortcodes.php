@@ -24,6 +24,10 @@ class PWE_Shortcodes {
 
         add_filter('wpseo_register_extra_replacements', [$this, 'wpseo_register_extra_replacements']);
         add_filter('wpseo_replacements', [$this, 'wpseo_replacements']);
+
+        add_filter('wpseo_opengraph_title', [$this, 'show_og_meta_title'], 99, 2);
+        add_filter('wpseo_opengraph_desc', [$this, 'show_og_meta_desc'], 99, 2);
+
         add_filter('gform_replace_merge_tags', [$this, 'replace_gf_merge_tags'], 10, 7);
 
         add_filter('gform_notification', [$this, 'replace_multilang_date_in_notification'], 10, 3);
@@ -125,6 +129,8 @@ class PWE_Shortcodes {
 
             // shortcodes for Yoast SEO
             'trade_fair_full_desc' => 'sc_pwe_trade_fair_full_desc',
+            'fair_meta_title' => 'show_fair_meta_title',
+            'fair_meta_desc'  => 'show_fair_meta_desc',
             'sc_pwe_trade_fair_conference_title' => $lang === 'pl' ? 'show_trade_fair_conference_title' : 'show_trade_fair_conference_title_eng',
             'sc_pwe_text_news' => 'sc_pwe_text_news',
             'sc_pwe_text_for_visitors' => 'sc_pwe_text_for_visitors',
@@ -243,6 +249,8 @@ class PWE_Shortcodes {
             'sc_pwe_trade_fair_desc' => 'show_yoast_trade_fair_desc',// %%sc_pwe_trade_fair_desc%% || [trade_fair_desc] && [trade_fair_desc_eng]
             'sc_pwe_trade_fair_conference_title' => $lang === 'pl' ? 'show_trade_fair_conference_title' : 'show_trade_fair_conference_title_eng', // %%sc_pwe_trade_fair_conference_title%% || [sc_pwe_trade_fair_conference_title]
             'sc_pwe_trade_fair_full_desc'        => 'sc_pwe_trade_fair_full_desc', // %%sc_pwe_trade_fair_full_desc%% || [trade_fair_full_desc]
+            'fair_meta_title' => 'show_fair_meta_title',
+            'fair_meta_desc'  => 'show_fair_meta_desc',
             'sc_pwe_text_news'                   => 'sc_pwe_text_news', // %%sc_pwe_text_news%% || [sc_pwe_text_news]
             'sc_pwe_text_for_visitors'           => 'sc_pwe_text_for_visitors', // %%sc_pwe_text_for_visitors%% || [sc_pwe_text_for_visitors]
             'sc_pwe_text_for_exhibitors'         => 'sc_pwe_text_for_exhibitors', // %%sc_pwe_text_for_exhibitors%% || [sc_pwe_text_for_exhibitors]
@@ -3432,7 +3440,28 @@ class PWE_Shortcodes {
             ],
         ];
 
-        return $texts[$language][$fair_group] ?? $texts[$language]['gr1'];
+        $text = $texts[$language][$fair_group] ?? $texts[$language]['gr1'];
+
+        // Domains without the first-day invitation restriction.
+        $excluded_domains = [
+            'warsawweddingdays.pl',
+            'huntingexpo.pl',
+            'warsawfishingdays.com',
+            'warsawbookfestival.com',
+            'outdoorequipmentexpo.com',
+        ];
+
+        $current_domain = strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST));
+        $current_domain = preg_replace('/^www\./i', '', $current_domain);
+
+        if (in_array($current_domain, $excluded_domains, true)) {
+            $text = str_replace([
+                ' Zaproszenie umożliwia bezpłatny udział pierwszego dnia targów <strong>([trade_fair_first_day])</strong>.',
+                ' The invitation allows free participation on the first day of the trade fair <strong>([trade_fair_first_day])</strong>.',
+            ], '', $text);
+        }
+
+        return $text;
     }
 
     public function show_trade_fair_exhibitor_generator_header_url() {
@@ -3549,6 +3578,111 @@ class PWE_Shortcodes {
         }
 
         return $description;
+    }
+
+    private function get_cap_seo_field($field) {
+        if (!empty(get_option('pwe_general_options', [])['pwe_dp_shortcodes_unactive'])) {
+            return '';
+        }
+
+        $domain = $_SERVER['HTTP_HOST'] ?? parse_url(home_url(), PHP_URL_HOST);
+        $domain = preg_replace('/^www\./i', '', strtolower((string) $domain));
+        $domain = preg_replace('/:\d+$/', '', $domain);
+        $lang = strtolower((string) PWE_System_Functions::lang());
+        $translates = PWE_System_Functions::get_database_translations_data($domain);
+
+        foreach ($translates as $fair) {
+            if (($fair['fair_domain'] ?? '') !== $domain) {
+                continue;
+            }
+
+            return trim(wp_strip_all_tags((string) ($fair[$field . '_' . $lang] ?? '')));
+        }
+
+        return '';
+    }
+
+    private function get_fair_seo_date() {
+        $start = strtotime((string) $this->show_trade_fair_datetotimer());
+        $end = strtotime((string) $this->show_trade_fair_enddata());
+
+        if ($start === false || $end === false || $end < $start) {
+            return '';
+        }
+
+        if (date('Y-m-d', $start) === date('Y-m-d', $end)) {
+            return date('j.m.Y', $start);
+        }
+        if (date('Y-m', $start) === date('Y-m', $end)) {
+            return date('j', $start) . '-' . date('j.m.Y', $end);
+        }
+        if (date('Y', $start) === date('Y', $end)) {
+            return date('j.m', $start) . '-' . date('j.m.Y', $end);
+        }
+
+        return date('j.m.Y', $start) . '-' . date('j.m.Y', $end);
+    }
+
+    public function show_fair_meta_title() {
+        $title = $this->get_cap_seo_field('fair_meta_title');
+
+        if ($title !== '') {
+            $date = $this->get_fair_seo_date();
+            return $title . ($date !== '' ? ' - ' . $date : '');
+        }
+
+        $separator = get_option('wpseo_titles', [])['separator'] ?? 'sc-dash';
+        $separators = [
+            'sc-dash' => '-', 'sc-ndash' => '–', 'sc-mdash' => '—',
+            'sc-pipe' => '|', 'sc-bull' => '•', 'sc-middot' => '·',
+            'sc-dot' => '·', 'sc-star' => '*', 'sc-smstar' => '⋆',
+            'sc-plus' => '+', 'sc-tilde' => '~', 'sc-laquo' => '«',
+            'sc-raquo' => '»', 'sc-lt' => '<', 'sc-gt' => '>',
+        ];
+        $desc = trim((string) $this->show_yoast_trade_fair_desc());
+        $name = trim((string) get_bloginfo('name'));
+        $year = trim((string) $this->show_trade_fair_catalog_year());
+        $suffix = trim($name . ' ' . $year);
+
+        return $desc . ($desc !== '' && $suffix !== '' ? ' ' . ($separators[$separator] ?? '-') . ' ' : '') . $suffix;
+    }
+
+    public function show_fair_meta_desc() {
+        $description = $this->get_cap_seo_field('fair_meta_description');
+
+        return $description !== '' ? $description : $this->sc_pwe_trade_fair_full_desc();
+    }
+    
+    // Open Graph title
+    public function show_og_meta_title($title, $presentation = null) {
+        if (!$presentation || !function_exists('wpseo_replace_vars')) {
+            return $title;
+        }
+
+        $seo_title = wpseo_replace_vars(
+            (string) $presentation->title,
+            $presentation->source
+        );
+
+        $seo_title = apply_filters('wpseo_title', $seo_title, $presentation);
+
+        return trim($seo_title) !== '' ? $seo_title : $title;
+    }
+
+    // Open Graph description
+    public function show_og_meta_desc($description, $presentation = null) {
+        if (!$presentation || !function_exists('wpseo_replace_vars')) {
+            return $description;
+        }
+
+        $seo_description = wpseo_replace_vars(
+            (string) $presentation->meta_description,
+            $presentation->source
+        );
+
+        $seo_description = apply_filters('wpseo_metadesc', $seo_description, $presentation);
+
+        return trim($seo_description) !== '' ? $seo_description : $description;
     }
 
     public function sc_pwe_text_news() {
