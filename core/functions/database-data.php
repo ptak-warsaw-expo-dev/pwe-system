@@ -171,7 +171,10 @@ trait PWE_System_Functions_Database_Data {
                 MAX(CASE WHEN fa.slug = 'catalog_type' THEN fa.data END) AS catalog_type,
                 MAX(CASE WHEN fa.slug = 'catalog_numbers' THEN fa.data END) AS catalog_numbers,
                 MAX(CASE WHEN fa.slug = 'fair_entrance' THEN fa.data END) AS fair_entrance,
-                MAX(CASE WHEN fa.slug = 'available_languages' THEN fa.data END) AS available_languages
+                MAX(CASE WHEN fa.slug = 'available_languages' THEN fa.data END) AS available_languages,
+                MAX(CASE WHEN fa.slug = 'image_logo_color' THEN fa.data END) AS image_logo_color,
+                MAX(CASE WHEN fa.slug = 'other_events' THEN fa.data END) AS other_events,
+                MAX(CASE WHEN fa.slug = 'theme' THEN fa.data END) AS theme
 
             FROM fairs f
             LEFT JOIN fair_adds fa
@@ -198,7 +201,10 @@ trait PWE_System_Functions_Database_Data {
                     'konf_title_en',
                     'konf_desc_pl',
                     'konf_desc_en',
-                    'available_languages'
+                    'available_languages',
+                    'image_logo_color',
+                    'other_events',
+                    'theme'
                 )
         ";
 
@@ -2149,7 +2155,7 @@ trait PWE_System_Functions_Database_Data {
         }
 
         $sql = "
-            SELECT f.id, f.fair_domain, fp.data
+            SELECT f.id, f.fair_domain, fp.data, fp.updated_at
             FROM fairs f
             LEFT JOIN fair_profiles fp ON fp.fair_id = f.id AND fp.slug = f.fair_domain
             WHERE f.fair_domain = %s
@@ -2227,7 +2233,7 @@ trait PWE_System_Functions_Database_Data {
         }
 
         $sql = "
-            SELECT f.id, f.fair_domain, p.slug, p.data
+            SELECT f.id, f.fair_domain, p.slug, p.data, p.updated_at
             FROM fairs f
             LEFT JOIN fair_premieres p ON p.fair_id = f.id
         ";
@@ -2314,7 +2320,7 @@ trait PWE_System_Functions_Database_Data {
 
         // SQL query.
         $sql = "
-            SELECT f.id, f.fair_domain, fp.data, fp.slug, fp.order
+            SELECT f.id, f.fair_domain, fp.data, fp.slug, fp.order, fp.updated_at
             FROM fairs f
             LEFT JOIN fair_opinions fp ON fp.fair_id = f.id
         ";
@@ -2403,7 +2409,7 @@ trait PWE_System_Functions_Database_Data {
 
         // SQL query.
         $sql = "
-            SELECT f.id, f.fair_domain, fp.slug, fp.data
+            SELECT f.id, f.fair_domain, fp.slug, fp.data, fp.updated_at
             FROM fairs f
             LEFT JOIN fair_sectors fp ON fp.fair_id = f.id
         ";
@@ -2579,7 +2585,7 @@ trait PWE_System_Functions_Database_Data {
 
         // SQL query.
         $sql = "
-            SELECT f.id, f.fair_domain, fp.slug, fp.name, fp.company, fp.position, fp.bio, fp.image, fp.logo, fp.order
+            SELECT f.id, f.fair_domain, fp.slug, fp.name, fp.company, fp.position, fp.bio, fp.image, fp.logo, fp.order, fp.updated_at
             FROM fairs f
             LEFT JOIN fair_lectures fp ON fp.fair_id = f.id
         ";
@@ -2672,7 +2678,7 @@ trait PWE_System_Functions_Database_Data {
 
         // SQL query.
         $sql = "
-            SELECT f.id, f.fair_domain, fp.type, fp.data
+            SELECT f.id, f.fair_domain, fp.type, fp.data, fp.updated_at
             FROM fairs f
             LEFT JOIN fair_guests fp ON fp.fair_id = f.id
         ";
@@ -2763,7 +2769,7 @@ trait PWE_System_Functions_Database_Data {
 
         // SQL query.
         $sql = "
-            SELECT f.id, f.fair_domain, fp.type, fp.data
+            SELECT f.id, f.fair_domain, fp.type, fp.data, fp.updated_at
             FROM fairs f
             LEFT JOIN fair_attractions fp ON fp.fair_id = f.id
         ";

@@ -44,6 +44,8 @@ trait PWE_System_Functions_Fairs {
             "color_main2" => $fair->fair_color_main2 ?? "",
             "hall" => $fair->fair_hall ?? "",
             "hall_entrance" => $fair->fair_entrance ?? "",
+            "logo_color_cap" => $fair->image_logo_color ?? "",
+            "other_events" => $fair->other_events ?? "",
             "facebook" => $fair->fair_facebook ?? "",
             "instagram" => $fair->fair_instagram ?? "",
             "linkedin" => $fair->fair_linkedin ?? "",
@@ -70,7 +72,8 @@ trait PWE_System_Functions_Fairs {
             'about_title_en' => $fair->about_title_en ?? '',
             'about_desc_pl' => $fair->about_desc_pl ?? '',
             'about_desc_en' => $fair->about_desc_en ?? '',
-            'available_languages' => $fair->available_languages ?? ''
+            'available_languages' => $fair->available_languages ?? '',
+            'theme' => $fair->theme ?? ''
         ];
 
         // Add estimations to data.
