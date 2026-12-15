@@ -160,13 +160,18 @@ function pwe_plugins_info_status(bool $refresh = false): array
 /**
  * Force PUC checks registered by active plugins (without admin nonces).
  * Only monitored plugin checkers are queried. This does not install or update plugins.
+ * $onlySlugs limits the PUC checks (each costs GitHub API calls); empty = all monitored plugins.
  */
-function pwe_plugins_info_force_check(): array
+function pwe_plugins_info_force_check(array $onlySlugs = []): array
 {
     require_once ABSPATH . 'wp-admin/includes/plugin.php';
     require_once ABSPATH . 'wp-admin/includes/update.php';
 
-    $monitoredFiles = array_flip(array_values(pwe_plugins_info_monitored()));
+    $monitored = pwe_plugins_info_monitored();
+    if ($onlySlugs) {
+        $monitored = array_intersect_key($monitored, array_flip($onlySlugs));
+    }
+    $monitoredFiles = array_flip(array_values($monitored));
     $installed = get_plugins();
     $checked = [];
     $errors = [];
@@ -203,15 +208,21 @@ function pwe_plugins_info_force_check(): array
 
     // Expire the native update transient so wp_update_plugins() cannot skip
     // the explicit request due to its normal background-check interval.
+    // PUC re-injects its cached results for the plugins that were not checked.
     delete_site_transient('update_plugins');
     wp_update_plugins();
-    return ['puc_checked' => count($checked), 'puc_errors' => $errors];
+    return [
+        'puc_checked' => count($checked),
+        'puc_errors' => $errors,
+        // Tells CAP which plugins were checked (CAP treats a missing key as "all").
+        'only' => array_keys($monitored),
+    ];
 }
 
 /**
- * Return refreshed plugin information after running all available update checks.
+ * Return refreshed plugin information after running the requested update checks.
  */
-function pwe_plugins_info_check_updates(): array
+function pwe_plugins_info_check_updates(array $onlySlugs = []): array
 {
     if (is_multisite() && !is_main_site()) {
         return [403, ['status' => 'error', 'message' => 'Sprawdzanie aktualizacji multisite wymaga witryny głównej.']];
@@ -230,7 +241,7 @@ function pwe_plugins_info_check_updates(): array
         return [409, ['status' => 'error', 'message' => 'Sprawdzanie aktualizacji już trwa.']];
     }
     try {
-        $result = pwe_plugins_info_force_check();
+        $result = pwe_plugins_info_force_check($onlySlugs);
         $status = pwe_plugins_info_status(false);
         $status['check'] = $result;
         return [200, $status];
@@ -423,12 +434,20 @@ add_action('rest_api_init', function () {
         },
     ]);
 
-    // Force update checks for all monitored plugins (PUC and native WordPress).
+    // Force update checks (PUC and native WordPress).
+    // Optional JSON body {"slugs": ["pwe-elements", ...]} limits the PUC checks to those
+    // monitored plugins; without it all monitored plugins are checked.
     register_rest_route('pwe-system/v1', '/plugins-info/check', [
         'methods' => 'POST',
         'permission_callback' => 'pwe_plugins_info_rest_permission',
-        'callback' => function () {
-            list($status, $data) = pwe_plugins_info_check_updates();
+        'callback' => function (WP_REST_Request $request) {
+            $params = $request->get_json_params();
+            $slugs = is_array($params) && isset($params['slugs']) && is_array($params['slugs']) ? $params['slugs'] : [];
+            $slugs = array_values(array_intersect(
+                array_filter($slugs, 'is_string'),
+                array_keys(pwe_plugins_info_monitored())
+            ));
+            list($status, $data) = pwe_plugins_info_check_updates($slugs);
             return new WP_REST_Response($data, $status);
         },
     ]);

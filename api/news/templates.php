@@ -29,16 +29,20 @@ require_once __DIR__ . '/../../../../../wp-load.php';
 
 final class PWE_Template_News_API {
     private const OWNER = 'pwe-template-news-v1';
-    private const TEMPLATES = ['preview', 'summary', 'medal-ceremony'];
+    private const TEMPLATES = ['preview', 'summary', 'medal-ceremony', 'say-about-us', 'custom'];
     private const TEMPLATE_CATEGORIES = [
         'summary' => ['podsumowania', 'Podsumowania'],
         'preview' => ['zapowiedzi', 'Zapowiedzi'],
         'medal-ceremony' => ['ceremonie-medalowe', 'Ceremonie Medalowe'],
+        'say-about-us' => ['pisza-o-nas', 'Piszą o nas'],
+        'custom' => ['inne', 'Inne'],
     ];
     private const TEMPLATE_CATEGORIES_EN = [
         'summary' => ['summary', 'Summary'],
         'preview' => ['previews', 'Previews'],
         'medal-ceremony' => ['medal-ceremonies', 'Medal Ceremonies'],
+        'say-about-us' => ['say-about-us', 'Say About Us'],
+        'custom' => ['other', 'Other'],
     ];
     private const MAX_BYTES = 2097152;
 
@@ -106,8 +110,8 @@ final class PWE_Template_News_API {
         $title = sanitize_text_field(self::string($data['title'] ?? null, 'data.title', true));
         if ($title === '') self::fail('data.title: empty after sanitization');
         if (isset($data['type']) && $data['type'] !== $template) self::fail('data.type must match template');
-        $objects = ['event', 'program', 'closing', 'statistics', 'image', 'ceremony'];
-        $lists = ['exhibitions', 'partners', 'highlights', 'sections', 'registration_links', 'gallery', 'categories', 'distinctions', 'awards'];
+        $objects = ['event', 'program', 'closing', 'statistics', 'image', 'ceremony', 'quote'];
+        $lists = ['exhibitions', 'partners', 'highlights', 'sections', 'registration_links', 'gallery', 'categories', 'distinctions', 'awards', 'links', 'rows'];
         foreach ($objects as $field) {
             if (isset($data[$field])) self::object($data[$field], 'data.' . $field);
         }
@@ -255,6 +259,11 @@ final class PWE_Template_News_API {
                     } elseif (array_key_exists('featured_image_url', $request)) {
                         $entry['featured_image_url'] = $request['featured_image_url'];
                     }
+                    // say-about-us: hero_url doubles as the featured image unless one is sent explicitly.
+                    if (in_array($template, ['say-about-us', 'custom'], true) && !array_key_exists('featured_image_url', $entry)
+                        && is_string($data['hero_url'] ?? null) && preg_match('~^https?://~i', trim($data['hero_url'])) && wp_http_validate_url(trim($data['hero_url']))) {
+                        $entry['featured_image_url'] = trim($data['hero_url']);
+                    }
                     $translations[$language] = $entry;
                 }
                 if (!$translations) self::fail('No data_* fields matching active WPML languages');
@@ -311,6 +320,11 @@ final class PWE_Template_News_API {
                 $slug = sanitize_title(self::string($entry_slug, 'data_' . $language . '.slug', true));
                 if ($slug === '') self::fail('Empty sanitized slug');
                 $collision = get_page_by_path($slug, OBJECT, 'post');
+                // Adopt a migrated template post that lost its API markers (meta) but still holds the shortcode.
+                if (!$existing && $collision && !metadata_exists('post', $collision->ID, '_pwe_news_owner')
+                    && strpos((string) $collision->post_content, '[pwe-elements-auto-switch-post-template') !== false) {
+                    $existing = $collision;
+                }
                 if ($collision && (!$existing || (int) $collision->ID !== (int) $existing->ID)) self::fail('Slug belongs to another post: ' . $slug, 409);
                 foreach ($prepared as $other) if ($other['slug'] === $slug) self::fail('Translation slugs must be different');
                 $data = self::validate_data($entry['data'] ?? null, $template);

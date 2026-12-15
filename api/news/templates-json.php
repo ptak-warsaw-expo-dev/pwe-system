@@ -33,7 +33,7 @@ if (!is_array($payload) || json_last_error() !== JSON_ERROR_NONE) {
 }
 
 $template = $payload['template'] ?? '';
-if (!in_array($template, ['summary', 'preview', 'medal-ceremony'], true)) {
+if (!in_array($template, ['summary', 'preview', 'medal-ceremony', 'say-about-us', 'custom'], true)) {
     pwe_templates_test_response(422, ['status' => 'error', 'message' => 'Nieznany typ szablonu']);
 }
 
