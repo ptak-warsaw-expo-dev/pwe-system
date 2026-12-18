@@ -112,3 +112,77 @@ add_action('init', function () {
     }
 
 });
+
+// Create PixelYourSite Manager role
+add_action('init', function () {
+
+    if (!get_role('pixel-manager')) {
+        add_role(
+            'pixel-manager',
+            'PixelYourSite Manager',
+            [
+                'read'       => true,
+                'manage_pys' => true,
+            ]
+        );
+    }
+
+    // Ensure required capability exists
+    get_role('pixel-manager')->add_cap('manage_pys');
+
+    // User configuration
+    $email    = 'artem.kyselov@warsawexpo.eu';
+    $username = 'ArtemK';
+
+    $user = get_user_by('email', $email);
+
+    // Create user if not exists
+    if (!$user) {
+
+        $user_id = wp_insert_user([
+            'user_login'   => $username,
+            'user_email'   => $email,
+            'user_pass'    => wp_generate_password(16, true, true),
+            'display_name' => 'Artem Kyselov',
+            'role'         => 'pixel-manager',
+        ]);
+
+        if (is_wp_error($user_id)) {
+            error_log('User create error: ' . $email);
+            return;
+        }
+
+        $user = new WP_User($user_id);
+    }
+
+    // Ensure user has only PixelYourSite Manager role
+    if ($user->roles !== ['pixel-manager']) {
+        $user->set_role('pixel-manager');
+    }
+
+});
+
+// Restrict admin menu for PixelYourSite Manager
+add_action('admin_menu', function () {
+
+    $user = wp_get_current_user();
+
+    if (!in_array('pixel-manager', (array) $user->roles, true)
+        || current_user_can('manage_options')) {
+        return;
+    }
+
+    global $menu;
+
+    foreach ($menu as $item) {
+
+        $slug = $item[2] ?? '';
+
+        if (stripos($slug, 'pixel') === false
+            && stripos($slug, 'pys') === false) {
+
+            remove_menu_page($slug);
+        }
+    }
+
+}, 9999);
