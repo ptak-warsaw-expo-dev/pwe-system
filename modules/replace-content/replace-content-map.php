@@ -23,4 +23,5 @@ return [
     '/generator-obsluga-stoiska/' => '[pwe-elements-auto-switch-page-exhibitor-worker-generator]',
     '/identyfikatory/' => '[pwe-elements-auto-switch-page-badge-local]',
     '/formularze/' => '[pwe-elements-auto-switch-page-forms]',
+    '/galeria/' => '[pwe-elements-auto-switch-page-gallery]',
 ];
